@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menú Valeria</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito+Sans:wght@400;700&display=swap">
+<style>
+/* una columna para celular: cabecera, platos por grupo, asistente */
+:root{--bg:#12100e;--card:#1d1a16;--fg:#fbf6ee;--mut:#b9ad9c;--acc:#ff9800;--on:#17110a;--line:#37312a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 "Nunito Sans",system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;margin:0;letter-spacing:.03em}
+h1{font-size:3.4rem;line-height:.95}h1 span{display:block;color:var(--acc)}
+h2{color:var(--acc);font-size:1.6rem;margin-top:26px;border-bottom:2px solid var(--line)}
+p{margin:8px 0;color:var(--mut)}
+ul{list-style:none;margin:0;padding:0}
+li{border-bottom:1px solid var(--line)}
+li button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;gap:12px;width:100%;padding:11px 0;cursor:pointer}
+li button small{color:var(--acc);white-space:nowrap}
+button:focus-visible,input:focus-visible{outline:2px solid var(--fg)}
+.chat{background:var(--card);border-radius:14px;padding:14px;margin-top:30px}
+.chat h2{margin-top:0;border:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chips button{background:none;color:var(--fg);border:1px solid var(--acc);border-radius:20px;padding:6px 12px;font:inherit;font-size:.9rem;cursor:pointer}
+#log div{padding:9px 12px;border-radius:10px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line)}
+#log .u{background:var(--acc);color:var(--on);margin-left:40px}
+form{display:flex;flex-wrap:wrap;gap:8px}form button{min-height:44px}
+input{flex:1 1 100%;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit}
+#send,#mic{flex:1}
+form button{background:var(--acc);color:var(--on);border:0;border-radius:10px;padding:0 16px;font:700 1rem "Nunito Sans",sans-serif;cursor:pointer}
+button:disabled{opacity:.5}
+</style>
+</head><body style="margin:0">
+<main>
+<h1>Restaurante<span>"Valeria"</span></h1>
+<p>Menú criollo. Toca un plato para preguntar por él. <b>Versión de prueba: los precios son inventados.</b></p>
+<div id="menu"></div>
+<section class="chat">
+<h2>Pregunta por el menú</h2>
+<div class="chips"><button type="button" id="voz" aria-pressed="true">Voz: activada</button><button type="button" id="oir">Escuchar saludo</button></div>
+<div class="chips" id="chips"></div>
+<div id="log" aria-live="polite"></div>
+<form id="f"><input id="q" placeholder="Escribe tu pregunta" aria-label="Tu pregunta" maxlength="300"><button type="button" id="mic" hidden>Hablar</button><button id="send">Enviar</button></form>
+<p id="note">Son respuestas automáticas sobre el menú. Si tienes alergias o una dieta especial, confirma con el personal.</p>
+</section>
+<p>Gracias por su visita.</p>
+</main>
+<script>
+
+const M=[["Sopa",["Sopa de ternera"]],
+["Pollo",["Guiso de pollo","Pollo dorado con papas fritas","Pollo acevichado","Pollo dietético","Filete de pollo con papas fritas"]],
+["Carnes",["Hígado frito con papas fritas","Mondonguito","Ternera a la campesina","Parrilla","Chuleta","Churrasco","Bistec con papas fritas"]],
+["Trucha y atún",["Trucha frita con papas fritas","Trucha acevichada","Causa rellena con filete de atún"]],
+["Tallarines y verduras",["Tallarín verde con hígado frito","Tallarín a la campesina","Brócoli revuelto"]],
+["Bebida, postre y más",["Agua de cebada","Mazamorra de plátano","Alverjitas","Extras al momento"]]];
+const P={"Sopa de ternera": 7, "Tallarín verde con hígado frito": 12, "Causa rellena con filete de atún": 10, "Brócoli revuelto": 9, "Guiso de pollo": 10, "Mondonguito": 11, "Ternera a la campesina": 13, "Tallarín a la campesina": 11, "Hígado frito con papas fritas": 12, "Trucha frita con papas fritas": 16, "Pollo dorado con papas fritas": 13, "Pollo acevichado": 15, "Pollo dietético": 14, "Trucha acevichada": 18, "Parrilla": 25, "Chuleta": 17, "Churrasco": 20, "Bistec con papas fritas": 16, "Filete de pollo con papas fritas": 15, "Agua de cebada": 2, "Mazamorra de plátano": 3, "Alverjitas": 4};
+const pr=n=>P[n]?"S/ "+P[n].toFixed(2):"consultar";
+const $=i=>document.getElementById(i);
+for(const[g,l]of M){const h=document.createElement("h2");h.textContent=g;const u=document.createElement("ul");
+for(const n of l){const li=document.createElement("li"),b=document.createElement("button");b.type="button";b.append(n);const s=document.createElement("small");s.textContent=pr(n);b.append(s);b.onclick=()=>{$("log").closest("section").scrollIntoView({behavior:"smooth"});ask("¿Cómo es el plato "+n+"?")};li.append(b);u.append(li)}
+$("menu").append(h,u)}
+const norm=t=>t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const ALL=M.flatMap(([g,l])=>l),FOOD=M.slice(0,-1).flatMap(([g,l])=>l);
+const fmt=l=>l.map(n=>n+" ("+pr(n)+")").join(", ");
+function responder(q){const t=norm(q);
+const full=ALL.filter(n=>t.includes(norm(n)));
+if(full.length){const sum=full.reduce((a,n)=>a+(P[n]||0),0);return fmt(full)+"."+(full.length>1&&full.every(n=>P[n])?" Total: S/ "+sum.toFixed(2)+".":"")}
+if(/alerg|pica|picante|ingredient|lleva|ligero|dieta/.test(t))return "Ese dato no lo tengo confirmado. Por favor, pregunta al mozo.";
+if(/barato|economico/.test(t)){const l=[...FOOD].filter(n=>P[n]).sort((a,b)=>P[a]-P[b]).slice(0,3);return "Los platos más económicos son: "+fmt(l)+"."}
+const m=t.match(/(?:s\/\.?|tengo|con|hasta)\s*(?:s\/\.?\s*)?(\d+)/);
+if(m){const l=FOOD.filter(n=>P[n]&&P[n]<=+m[1]);return l.length?"Con S/ "+m[1]+" te alcanza para uno de estos: "+fmt(l)+".":"Con ese monto no hay platos. Consulta con el mozo."}
+for(const k of["trucha","pollo","ternera","tallarin","higado","sopa","causa","brocoli","mondonguito","parrilla","chuleta","churrasco","bistec","filete","mazamorra","cebada","alverj"]){if(t.includes(k))return "Tenemos: "+fmt(ALL.filter(n=>norm(n).includes(k)))+"."}
+if(/bebida|tomar|refresco|postre/.test(t))return "De bebida y postre: "+fmt(["Agua de cebada","Mazamorra de plátano"])+".";
+if(/recomi|sugier/.test(t))return "Puedes probar: "+fmt(["Trucha frita con papas fritas","Guiso de pollo","Mondonguito"])+".";
+return "No entendí bien. Pregunta por un plato, por trucha o pollo, por lo más barato o dime cuánto tienes, por ejemplo: tengo 15."}
+const tts=window.speechSynthesis;let voz=true;
+function hablar(t){if(!tts||!voz)return;tts.cancel();const u=new SpeechSynthesisUtterance(t.replace(/S\/ (\d+)\.00/g,"$1 soles"));u.lang="es-PE";const v=tts.getVoices().find(v=>v.lang.startsWith("es"));if(v){u.voice=v;u.lang=v.lang}tts.speak(u)}
+if(!tts)$("voz").hidden=$("oir").hidden=true;
+$("voz").onclick=()=>{voz=!voz;$("voz").textContent="Voz: "+(voz?"activada":"apagada");$("voz").setAttribute("aria-pressed",voz);if(!voz&&tts)tts.cancel()};
+$("oir").onclick=()=>{voz=false;$("voz").click();hablar("Hola, bienvenido al Restaurante Valeria.")};
+function add(t,c){const d=document.createElement("div");d.textContent=t;if(c)d.className=c;$("log").append(d)}
+function ask(q){if(!q.trim())return;add(q,"u");const r=responder(q);add(r);hablar(r)}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){const rec=new SR();rec.lang="es-PE";$("mic").hidden=false;rec.onresult=e=>ask(e.results[0][0].transcript);rec.onend=()=>$("mic").textContent="Hablar";rec.onerror=()=>$("note").textContent="No se pudo usar el micrófono. Escribe tu pregunta.";$("mic").onclick=()=>{if(tts)tts.cancel();try{rec.start();$("mic").textContent="Escuchando…"}catch(e){}}}
+for(const t of["¿Qué me recomiendas?","¿Qué es lo más barato?","¿Qué platos tienen trucha?"]){const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>ask(t);$("chips").append(b)}
+$("f").onsubmit=e=>{e.preventDefault();ask($("q").value);$("q").value=""};
+</script>
+</body></html>
